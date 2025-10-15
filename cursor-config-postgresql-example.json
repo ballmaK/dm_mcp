@@ -1,0 +1,21 @@
+{
+  "mcpServers": {
+    "postgresql-mcp": {
+      "command": "python",
+      "args": ["E:/workspace/coding/dm_mcp/main.py"],
+      "env": {
+        "DB_TYPE": "postgresql",
+        "PG_HOST": "localhost",
+        "PG_PORT": "5432",
+        "PG_USERNAME": "postgres",
+        "PG_PASSWORD": "your_password",
+        "PG_DATABASE": "your_database",
+        "PG_SECURITY_MODE": "readonly",
+        "PG_ALLOWED_SCHEMAS": "public",
+        "PG_ENABLE_QUERY_LOG": "false",
+        "PG_MAX_RESULT_ROWS": "1000"
+      }
+    }
+  }
+}
+

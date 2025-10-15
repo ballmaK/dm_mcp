@@ -1,15 +1,28 @@
-# 达梦数据库 MCP 服务
+# 数据库 MCP 服务
 
-这是一个专为 Cursor 设计的达梦数据库 MCP (Model Context Protocol) 服务，提供表结构查询、文档生成和数据查询功能。
+这是一个专为 Cursor 设计的数据库 MCP (Model Context Protocol) 服务，提供表结构查询、文档生成和数据查询功能。
+
+**支持的数据库:**
+- ✅ **达梦数据库 (DM)**
+- ✅ **PostgreSQL**
 
 ## 功能特性
 
+- **多数据库支持**: 支持达梦数据库和PostgreSQL，通过环境变量轻松切换
 - **Cursor 专用集成**: 专为 Cursor MCP 协议设计的数据库服务
 - **多种安全模式**: 支持只读、限制写入、完全访问三种安全级别
 - **表结构查询**: 获取数据库表的详细结构信息
 - **文档生成**: 生成 Markdown、JSON、SQL 格式的表结构文档
 - **数据库概览**: 生成整个数据库的概览文档
-- **SQL 查询执行**: 根据安全模式执行不同级别的 SQL 操作。
+- **SQL 查询执行**: 根据安全模式执行不同级别的 SQL 操作
+
+## 快速开始
+
+### PostgreSQL用户
+如果你使用PostgreSQL，请查看 [PostgreSQL配置文档](./README_POSTGRESQL.md) 获取详细配置说明。
+
+### 达梦数据库用户
+继续阅读本文档获取达梦数据库配置说明。
 
 ## 安全模式
 
@@ -75,6 +88,8 @@ print(f"API Level: {dmPython.apilevel}")
 
 ### 3. 在 Cursor 中配置
 
+#### 达梦数据库配置
+
 在 Cursor 的设置中找到 MCP 配置，添加以下内容：
 
 ```json
@@ -84,6 +99,7 @@ print(f"API Level: {dmPython.apilevel}")
       "command": "python",
       "args": ["F:/student/dm-mcp/main.py"],
       "env": {
+        "DB_TYPE": "dameng",
         "DAMENG_HOST": "IP地址",
         "DAMENG_PORT": "端口",
         "DAMENG_USERNAME": "用户名",
@@ -98,14 +114,45 @@ print(f"API Level: {dmPython.apilevel}")
 }
 ```
 
+#### PostgreSQL配置
+
+```json
+{
+  "mcpServers": {
+    "postgresql-mcp": {
+      "command": "python",
+      "args": ["F:/student/dm-mcp/main.py"],
+      "env": {
+        "DB_TYPE": "postgresql",
+        "PG_HOST": "localhost",
+        "PG_PORT": "5432",
+        "PG_USERNAME": "postgres",
+        "PG_PASSWORD": "密码",
+        "PG_DATABASE": "数据库名称",
+        "PG_SECURITY_MODE": "readonly",
+        "PG_ALLOWED_SCHEMAS": "public",
+        "PG_ENABLE_QUERY_LOG": "false"
+      }
+    }
+  }
+}
+```
+
+**注意**: `DB_TYPE` 环境变量用于指定数据库类型，可选值为 `dameng` 或 `postgresql`（默认为 `dameng`）。
+
 ### 4. 环境变量说明
+
+#### 通用环境变量
+- `DB_TYPE`: 数据库类型（`dameng` 或 `postgresql`，默认：`dameng`）
+
+#### 达梦数据库环境变量
 
 **必需环境变量：**
 - `DAMENG_HOST`: 数据库主机地址
 - `DAMENG_PORT`: 数据库端口
 - `DAMENG_USERNAME`: 数据库用户名
 - `DAMENG_PASSWORD`: 数据库密码
-- `DAMENG_DATABASE`: 数据库名称
+- `DAMENG_DATABASE`: 数据库名称（默认：DAMENG）
 
 **可选环境变量：**
 - `DAMENG_SECURITY_MODE`: 安全模式 (readonly/limited_write/full_access，默认：readonly)
@@ -118,6 +165,26 @@ print(f"API Level: {dmPython.apilevel}")
 - `DAMENG_MAX_RETRIES`: 最大重试次数（默认：3）
 - `DAMENG_ENABLE_QUERY_LOG`: 是否启用查询日志（true/false，默认：false）
 - `DAMENG_MAX_RESULT_ROWS`: 最大返回行数（默认：1000）
+
+#### PostgreSQL环境变量
+
+**必需环境变量：**
+- `PG_HOST`: PostgreSQL服务器地址
+- `PG_PORT`: PostgreSQL端口（默认：5432）
+- `PG_USERNAME`: PostgreSQL用户名
+- `PG_PASSWORD`: PostgreSQL密码
+- `PG_DATABASE`: 数据库名称（默认：postgres）
+
+**可选环境变量：**（与达梦数据库类似，但使用 `PG_` 前缀）
+- `PG_SECURITY_MODE`: 安全模式
+- `PG_ALLOWED_SCHEMAS`: 允许访问的模式列表
+- `PG_CONNECT_TIMEOUT`: 连接超时时间
+- `PG_QUERY_TIMEOUT`: 查询超时时间
+- `PG_MAX_RETRIES`: 最大重试次数
+- `PG_ENABLE_QUERY_LOG`: 是否启用查询日志
+- `PG_MAX_RESULT_ROWS`: 最大返回行数
+
+详细的PostgreSQL配置说明请参考 [README_POSTGRESQL.md](./README_POSTGRESQL.md)
 
 ## 可用工具
 
@@ -325,9 +392,37 @@ print(f"API Level: {dmPython.apilevel}")
 
 ### 核心模块
 - `main.py`: MCP服务主程序
-- `config.py`: 环境变量配置模块
-- `database.py`: 数据库操作和安全控制模块
+- `config.py`: 环境变量配置模块（支持多数据库类型）
+- `database.py`: 数据库工厂模块（适配器模式）
+- `database_adapter.py`: 数据库适配器基类
+- `dameng_adapter.py`: 达梦数据库适配器实现
+- `postgresql_adapter.py`: PostgreSQL数据库适配器实现
 - `document_generator.py`: 文档生成模块
+
+### 适配器架构
+
+本项目采用适配器模式，支持多种数据库类型：
+
+```
+┌─────────────────┐
+│   main.py       │
+│   (MCP Server)  │
+└────────┬────────┘
+         │
+    ┌────▼─────┐
+    │database.py│
+    │(工厂模式) │
+    └────┬─────┘
+         │
+    ┌────▼───────────────────┐
+    │DatabaseAdapter (基类)  │
+    └────┬───────────────────┘
+         │
+    ┌────▼────────┬──────────▼────────┐
+    │DamengAdapter│PostgreSQLAdapter  │
+    │(达梦实现)   │(PostgreSQL实现)   │
+    └─────────────┴───────────────────┘
+```
 
 ### 安全控制
 - 多级安全模式验证
@@ -336,12 +431,21 @@ print(f"API Level: {dmPython.apilevel}")
 - 查询结果行数限制
 - 连接超时和重试机制
 
-### 达梦数据库适配
+### 数据库特性支持
+
+**达梦数据库适配:**
 - 使用 dmPython 驱动连接
 - Windows 平台 DLL 依赖处理（自动复制达梦驱动文件）
 - 适配达梦系统表查询语法
 - 支持达梦约束类型识别
 - 适配达梦数据类型映射
+
+**PostgreSQL适配:**
+- 使用 psycopg2 驱动连接
+- 支持 information_schema 和 pg_catalog 查询
+- 适配PostgreSQL系统表语法
+- 支持PostgreSQL特有的数据类型
+- 连接级别的只读模式设置
 
 ## 许可证
 
@@ -362,7 +466,13 @@ print(f"API Level: {dmPython.apilevel}")
 
 ---
 
-**版本**: 2.0.4  
-**更新时间**: 2025-10-10  
-**设计目标**: 专为达梦数据库和 Cursor MCP 集成优化，仅支持本地部署  
+**版本**: 3.0.0  
+**更新时间**: 2025-10-15  
+**主要更新**: 
+- ✅ 新增PostgreSQL数据库支持
+- ✅ 采用适配器模式重构架构
+- ✅ 支持多数据库类型切换
+- ✅ 向后兼容原有达梦数据库配置
+
+**设计目标**: 专为多种数据库和 Cursor MCP 集成优化，支持达梦数据库和PostgreSQL  
 **基于项目**: kingbase-mcp

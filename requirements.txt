@@ -1,8 +1,9 @@
 # MCP服务核心依赖
 mcp>=1.15.0
 
-# 达梦数据库驱动
-dmPython>=2.3.0
+# 数据库驱动
+dmPython>=2.3.0  # 达梦数据库驱动
+psycopg2-binary>=2.9.0  # PostgreSQL数据库驱动
 
 # 数据处理和文档生成
 pandas>=2.0.0
