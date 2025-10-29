@@ -16,6 +16,9 @@ pip install -r requirements.txt
 #### 如果使用PostgreSQL
 无需特殊配置，`psycopg2-binary` 会自动安装。
 
+#### 如果使用MySQL
+无需特殊配置，`PyMySQL` 会自动安装。
+
 #### 如果使用达梦数据库（Windows系统）
 需要复制达梦DLL文件：
 
@@ -74,7 +77,44 @@ print("dmPython 导入成功!")
   - `"public"` - 只访问public模式
   - `"public,myschema"` - 多个模式（逗号分隔）
 
-### 2.2 达梦数据库配置
+### 2.2 MySQL 配置
+
+```json
+{
+  "mcpServers": {
+    "mysql-mcp": {
+      "command": "python",
+      "args": ["E:/workspace/coding/dm_mcp/main.py"],
+      "env": {
+        "DB_TYPE": "mysql",
+        "MYSQL_HOST": "localhost",
+        "MYSQL_PORT": "3306",
+        "MYSQL_USERNAME": "root",
+        "MYSQL_PASSWORD": "your_password",
+        "MYSQL_DATABASE": "your_database",
+        "MYSQL_SECURITY_MODE": "readonly",
+        "MYSQL_ALLOWED_SCHEMAS": "*",
+        "MYSQL_MAX_RESULT_ROWS": "1000"
+      }
+    }
+  }
+}
+```
+
+**重要参数说明：**
+- `DB_TYPE`: 必须设置为 `"mysql"`
+- `MYSQL_HOST`: MySQL服务器地址
+- `MYSQL_PORT`: 端口，默认3306
+- `MYSQL_SECURITY_MODE`: 
+  - `"readonly"` - 只读模式（推荐）
+  - `"limited_write"` - 允许INSERT/UPDATE
+  - `"full_access"` - 完全访问（谨慎使用）
+- `MYSQL_ALLOWED_SCHEMAS`: 
+  - `"*"` - 所有数据库
+  - `"mydb"` - 只访问指定数据库
+  - `"mydb,testdb"` - 多个数据库（逗号分隔）
+
+### 2.3 达梦数据库配置
 
 ```json
 {
@@ -98,7 +138,7 @@ print("dmPython 导入成功!")
 }
 ```
 
-### 2.3 同时使用两个数据库
+### 2.4 同时使用多个数据库
 
 你可以配置多个MCP服务：
 
@@ -117,6 +157,20 @@ print("dmPython 导入成功!")
         "PG_DATABASE": "mydb",
         "PG_SECURITY_MODE": "readonly",
         "PG_ALLOWED_SCHEMAS": "public"
+      }
+    },
+    "my-mysql": {
+      "command": "python",
+      "args": ["E:/workspace/coding/dm_mcp/main.py"],
+      "env": {
+        "DB_TYPE": "mysql",
+        "MYSQL_HOST": "localhost",
+        "MYSQL_PORT": "3306",
+        "MYSQL_USERNAME": "root",
+        "MYSQL_PASSWORD": "mysql_password",
+        "MYSQL_DATABASE": "mydb",
+        "MYSQL_SECURITY_MODE": "readonly",
+        "MYSQL_ALLOWED_SCHEMAS": "*"
       }
     },
     "my-dameng": {

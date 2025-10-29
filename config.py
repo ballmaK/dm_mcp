@@ -1,6 +1,6 @@
 """
 数据库连接配置模块
-支持达梦数据库和PostgreSQL，专为Cursor MCP集成设计，支持环境变量配置
+支持达梦数据库、PostgreSQL和MySQL，专为Cursor MCP集成设计，支持环境变量配置
 
 Copyright (c) 2025 qyue
 Licensed under the MIT License.
@@ -16,6 +16,7 @@ class DatabaseType(str, Enum):
     """数据库类型枚举"""
     DAMENG = "dameng"       # 达梦数据库
     POSTGRESQL = "postgresql"  # PostgreSQL数据库
+    MYSQL = "mysql"         # MySQL数据库
 
 
 class SecurityMode(str, Enum):
@@ -26,11 +27,12 @@ class SecurityMode(str, Enum):
 
 
 class DatabaseConfig(BaseModel):
-    """数据库配置（支持达梦和PostgreSQL）"""
+    """数据库配置（支持达梦、PostgreSQL和MySQL）"""
     
     # 常量定义
     DEFAULT_DATABASE_DAMENG: str = "DAMENG"
     DEFAULT_DATABASE_POSTGRESQL: str = "postgres"
+    DEFAULT_DATABASE_MYSQL: str = "mysql"
     DEFAULT_CONNECT_TIMEOUT: int = 30
     DEFAULT_QUERY_TIMEOUT: int = 60
     DEFAULT_MAX_RETRIES: int = 3
@@ -38,7 +40,7 @@ class DatabaseConfig(BaseModel):
     DEFAULT_MAX_RESULT_ROWS: int = 1000
     
     # 数据库类型
-    db_type: DatabaseType = Field(DatabaseType.DAMENG, description="数据库类型：dameng或postgresql")
+    db_type: DatabaseType = Field(DatabaseType.DAMENG, description="数据库类型：dameng、postgresql或mysql")
     
     # 数据库连接参数 - 必须从环境变量获取，无默认值
     host: str = Field(..., description="数据库主机地址")
@@ -89,6 +91,8 @@ class DatabaseConfig(BaseModel):
                 return cls.DEFAULT_DATABASE_DAMENG
             elif db_type == DatabaseType.POSTGRESQL:
                 return cls.DEFAULT_DATABASE_POSTGRESQL
+            elif db_type == DatabaseType.MYSQL:
+                return cls.DEFAULT_DATABASE_MYSQL
         return v
     
     @validator('allowed_schemas')
@@ -99,12 +103,25 @@ class DatabaseConfig(BaseModel):
         return v
     
     def get_connection_string(self) -> str:
-        """获取数据库连接字符串（达梦数据库格式）"""
-        return (
-            f"dm://{self.username}:{self.password}@"
-            f"{self.host}:{self.port}/{self.database}"
-            f"?appName=dm-mcp-{self.security_mode.value}"
-        )
+        """获取数据库连接字符串（根据数据库类型）"""
+        if self.db_type == DatabaseType.DAMENG:
+            return (
+                f"dm://{self.username}:{self.password}@"
+                f"{self.host}:{self.port}/{self.database}"
+                f"?appName=dm-mcp-{self.security_mode.value}"
+            )
+        elif self.db_type == DatabaseType.POSTGRESQL:
+            return (
+                f"postgresql://{self.username}:{self.password}@"
+                f"{self.host}:{self.port}/{self.database}"
+            )
+        elif self.db_type == DatabaseType.MYSQL:
+            return (
+                f"mysql://{self.username}:{self.password}@"
+                f"{self.host}:{self.port}/{self.database}"
+            )
+        else:
+            raise ValueError(f"不支持的数据库类型: {self.db_type}")
     
     def is_readonly_mode(self) -> bool:
         """判断是否为只读模式"""
@@ -138,15 +155,17 @@ class DatabaseConfig(BaseModel):
         try:
             db_type = DatabaseType(db_type_str)
         except ValueError:
-            raise ValueError(f"无效的数据库类型: {db_type_str}，支持的类型: dameng, postgresql")
+            raise ValueError(f"无效的数据库类型: {db_type_str}，支持的类型: dameng, postgresql, mysql")
         
         config_data = {"db_type": db_type}
         
         # 根据数据库类型选择环境变量前缀
         if db_type == DatabaseType.DAMENG:
             prefix = "DAMENG"
-        else:  # PostgreSQL
+        elif db_type == DatabaseType.POSTGRESQL:
             prefix = "PG"
+        else:  # MySQL
+            prefix = "MYSQL"
         
         # 必需的环境变量
         required_env_vars = {

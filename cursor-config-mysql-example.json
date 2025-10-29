@@ -1,0 +1,23 @@
+{
+  "mcpServers": {
+    "mysql-mcp": {
+      "command": "python",
+      "args": ["E:/workspace/coding/dm_mcp/main.py"],
+      "env": {
+        "DB_TYPE": "mysql",
+        "MYSQL_HOST": "localhost",
+        "MYSQL_PORT": "3306",
+        "MYSQL_USERNAME": "root",
+        "MYSQL_PASSWORD": "your_password",
+        "MYSQL_DATABASE": "your_database",
+        "MYSQL_SECURITY_MODE": "readonly",
+        "MYSQL_ALLOWED_SCHEMAS": "*",
+        "MYSQL_MAX_RESULT_ROWS": "1000",
+        "MYSQL_CONNECT_TIMEOUT": "30",
+        "MYSQL_QUERY_TIMEOUT": "60",
+        "MYSQL_MAX_RETRIES": "3",
+        "MYSQL_ENABLE_QUERY_LOG": "false"
+      }
+    }
+  }
+}

@@ -1,6 +1,6 @@
 """
 数据库连接和查询模块
-支持达梦数据库和PostgreSQL，使用适配器模式
+支持达梦数据库、PostgreSQL和MySQL，使用适配器模式
 支持多种安全模式和灵活的访问控制
 
 Copyright (c) 2025 qyue
@@ -22,7 +22,7 @@ def create_database_adapter() -> DatabaseAdapter:
     工厂函数：根据配置创建相应的数据库适配器
     
     Returns:
-        DatabaseAdapter: 数据库适配器实例（DamengAdapter或PostgreSQLAdapter）
+        DatabaseAdapter: 数据库适配器实例（DamengAdapter、PostgreSQLAdapter或MySQLAdapter）
     """
     config = get_config_instance()
     
@@ -34,7 +34,11 @@ def create_database_adapter() -> DatabaseAdapter:
         from postgresql_adapter import PostgreSQLAdapter
         logger.info("创建PostgreSQL数据库适配器")
         return PostgreSQLAdapter()
-        else:
+    elif config.db_type == DatabaseType.MYSQL:
+        from mysql_adapter import MySQLAdapter
+        logger.info("创建MySQL数据库适配器")
+        return MySQLAdapter()
+    else:
         raise ValueError(f"不支持的数据库类型: {config.db_type}")
 
 
